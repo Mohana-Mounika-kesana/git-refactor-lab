@@ -1,177 +1,213 @@
 name: Git History Cleanup Lab
 
-on: 
-  workflow_dispatch: 
-
+on:
+  workflow_dispatch:
 
 jobs:
-   cleanup-lab:
-     runs-on: ubuntu-latest
-     steps:
-       - name: Starting a clean up job 
-         run: echo "Starting Git History Cleanup Lab"
-       - name: Installing git-filter-repo
-         run: |
-           python3 -m pip install --user git-filter-repo
-           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-       - name: Verify the Installation of filter-repo
-         run: |
-           git --version
-           git-filter-repo --version
-       - name: Initialize Git Repository
-         run: |
-           mkdir -p "$GITHUB_WORKSPACE/services-monolith"
-           cd "$GITHUB_WORKSPACE/services-monolith"
-           git init
-           git config user.name "GitHub Actions"
-           git config user.email "actions@example.com"
-           git status
-       - name: Create Initial Commit
-         working-directory: services-monolith
-         run: |
-            echo "Initial project files" > main.py
-            git add main.py
-            git commit -m "Initial commit of service files"
-            git log --oneline
-       - name: Add Large Video File
-         working-directory: services-monolith
-         run: |
+  cleanup-lab:
+    runs-on: ubuntu-latest
+
+    steps:
+      # STEP 1: Start the lab
+      - name: Start Git History Cleanup Lab
+        run: echo "Starting Git History Cleanup Lab"
+
+      # STEP 2: Install git-filter-repo
+      - name: Install git-filter-repo
+        run: |
+          python3 -m pip install --user git-filter-repo
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # STEP 3: Verify tools
+      - name: Verify Installed Tools
+        run: |
+          git --version
+          python3 --version
+          git filter-repo --version
+
+      # STEP 4: Initialize repository
+      - name: Initialize Git Repository
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/services-monolith"
+          cd "$GITHUB_WORKSPACE/services-monolith"
+
+          git init
+          git config user.name "GitHub Actions"
+          git config user.email "actions@example.com"
+
+          git status
+
+      # STEP 5: Create initial commit
+      - name: Create Initial Commit
+        working-directory: services-monolith
+        run: |
+          echo "Initial project files" > main.py
+
+          git add main.py
+          git commit -m "Initial commit of service files"
+
+          git log --oneline
+
+      # STEP 6: Add large file
+      - name: Add Large Video File
+        working-directory: services-monolith
+        run: |
           mkdir -p training-videos
-          head -c 104857600 /dev/urandom > training-videos/large-video-file.mp4
+
+          head -c 104857600 /dev/urandom \
+            > training-videos/large-video-file.mp4
+
+          echo "===== LARGE FILE SIZE ====="
           ls -lh training-videos/
+
           git add training-videos/
           git commit -m "feat: Add training video assets"
+
           git log --oneline
-       - name: Delete Video and Continue Development
-         working-directory: services-monolith
-         run: |
+
+      # STEP 7: Delete file and continue development
+      - name: Delete Video and Continue Development
+        working-directory: services-monolith
+        run: |
           git rm -r training-videos
           git commit -m "chore: Remove training videos"
 
           echo "Additional feature" >> main.py
+
           git add main.py
           git commit -m "feat: Add new business logic"
-       - name: Measure Initial Repository Size
-         working-directory: services-monolith
-         run: |
+
+          echo "===== ORIGINAL COMMIT HISTORY ====="
+          git log --oneline
+
+          echo "===== ORIGINAL HISTORY DETAILS ====="
+          git log --all --stat
+
+      # STEP 8: Capture initial measurements
+      - name: Measure Initial Repository Size
+        working-directory: services-monolith
+        run: |
           echo "===== BEFORE CLEANUP ====="
 
-          echo "Git repository size:"
-          du -sh .git
+          INITIAL_SIZE=$(du -sh .git | cut -f1)
+          INITIAL_BYTES=$(du -sb .git | cut -f1)
+          INITIAL_COMMITS=$(git rev-list --count HEAD)
 
-          echo "Git object statistics:"
+          echo "Initial size: $INITIAL_SIZE"
+          echo "Initial bytes: $INITIAL_BYTES"
+          echo "Initial commits: $INITIAL_COMMITS"
+
+          echo "INITIAL_SIZE=$INITIAL_SIZE" >> "$GITHUB_ENV"
+          echo "INITIAL_BYTES=$INITIAL_BYTES" >> "$GITHUB_ENV"
+          echo "INITIAL_COMMITS=$INITIAL_COMMITS" >> "$GITHUB_ENV"
+
+          echo "===== ORIGINAL OBJECT STATISTICS ====="
           git count-objects -vH
 
-          echo "Commit history:"
-          git log --oneline
+          echo "===== VERIFY VIDEO EXISTS IN HISTORY ====="
 
+          if git rev-list --objects --all | grep -q 'training-videos/'; then
+            echo "PASS: Video found in original history"
+          else
+            echo "FAIL: Video missing from original history"
+            exit 1
+          fi
 
-          git log --oneline
-          git log --all --stat
-       - name: Backup and Analyze Repository
-         run: |
+          echo "===== SAVE ORIGINAL HISTORY ====="
+          git log --all --stat > "$GITHUB_WORKSPACE/original-history.txt"
+
+      # STEP 9: Backup and analyze
+      - name: Backup and Analyze Repository
+        run: |
           echo "===== CREATING BACKUP ====="
 
-          git clone --no-hardlinks services-monolith services-monolith-backup
-
-          echo "===== ANALYZING REPOSITORY ====="
+          git clone --no-hardlinks \
+            services-monolith services-monolith-backup
 
           cd services-monolith
 
+          echo "===== ANALYZING REPOSITORY ====="
           git filter-repo --analyze
 
           echo "===== LARGEST HISTORICAL PATHS ====="
-
           head -n 20 .git/filter-repo/analysis/path-all-sizes.txt
 
           echo "===== VERIFY LARGE VIDEO ====="
+          grep 'training-videos/' \
+            .git/filter-repo/analysis/path-all-sizes.txt
 
-          grep 'training-videos/' .git/filter-repo/analysis/path-all-sizes.txt
-       - name: Remove Large Files from Git History
-         working-directory: services-monolith
-         run: |
-          echo "===== REMOVING TRAINING VIDEOS FROM HISTORY ====="
+          cp .git/filter-repo/analysis/path-all-sizes.txt \
+            "$GITHUB_WORKSPACE/analysis-report.txt"
 
-          git filter-repo --path training-videos/ --invert-paths --force
+      # STEP 10: Rewrite Git history
+      - name: Remove Large Files from Git History
+        working-directory: services-monolith
+        run: |
+          echo "===== REMOVING TRAINING VIDEOS ====="
 
-          echo "===== HISTORY REWRITE COMPLETED ====="
+          git filter-repo \
+            --path training-videos/ \
+            --invert-paths \
+            --force
 
+          echo "===== CLEANED COMMIT HISTORY ====="
           git log --oneline
-       - name: Verify Repository Cleanup
-         working-directory: services-monolith
-         run: |
-          echo "===== RUNNING GARBAGE COLLECTION ====="
+
+      # STEP 11: Garbage collection
+      - name: Run Git Garbage Collection
+        working-directory: services-monolith
+        run: |
           git gc --prune=now --aggressive
 
-          echo "===== FINAL REPOSITORY SIZE ====="
-          du -sh .git
+          echo "Garbage collection completed"
+
+      # STEP 12: Capture final measurements
+      - name: Measure Final Repository Size
+        working-directory: services-monolith
+        run: |
+          FINAL_SIZE=$(du -sh .git | cut -f1)
+          FINAL_BYTES=$(du -sb .git | cut -f1)
+          FINAL_COMMITS=$(git rev-list --count HEAD)
+
+          echo "Final size: $FINAL_SIZE"
+          echo "Final bytes: $FINAL_BYTES"
+          echo "Final commits: $FINAL_COMMITS"
+
+          echo "FINAL_SIZE=$FINAL_SIZE" >> "$GITHUB_ENV"
+          echo "FINAL_BYTES=$FINAL_BYTES" >> "$GITHUB_ENV"
+          echo "FINAL_COMMITS=$FINAL_COMMITS" >> "$GITHUB_ENV"
 
           echo "===== FINAL OBJECT STATISTICS ====="
           git count-objects -vH
 
-          echo "===== VERIFY COMMIT HISTORY ====="
-          git log --all --stat
+      # STEP 13: Verify cleanup
+      - name: Verify Repository Cleanup
+        working-directory: services-monolith
+        run: |
+          echo "===== VERIFY REMOVED DIRECTORY ====="
 
-          echo "===== CHECK REMOVED DIRECTORY ====="
-          if git rev-list --objects --all | grep 'training-videos/'; then
-            echo "FAILED: Training videos still exist in history"
+          if git rev-list --objects --all | grep -q 'training-videos/'; then
+            echo "FAIL: Training videos remain in history"
             exit 1
           else
-            echo "SUCCESS: Training videos removed from history"
+            echo "PASS: Training videos removed from history"
           fi
 
-          echo "===== VERIFY APPLICATION FILE ====="
-          cat main.py
-       - name: Generate Assignment Report
-         working-directory: services-monolith
-         run: |
-          {
-            echo "GIT HISTORY CLEANUP LAB REPORT"
-            echo "================================"
-            echo
-            echo "Repository: services-monolith"
-            echo "Execution Platform: GitHub Actions"
-            echo "Tool: git-filter-repo"
-            echo
-            echo "OBJECTIVE"
-            echo "Remove large training video files from Git history."
-            echo
-            echo "INITIAL REPOSITORY SIZE"
-            echo "101 MB"
-            echo
-            echo "FINAL REPOSITORY SIZE"
-            du -sh .git
-            echo
-            echo "FINAL GIT OBJECT STATISTICS"
-            git count-objects -vH
-            echo
-            echo "FINAL COMMIT HISTORY"
-            git log --oneline
-            echo
-            echo "HISTORY CLEANUP COMMAND"
-            echo "git filter-repo --path training-videos/ --invert-paths --force"
-            echo
-            echo "VERIFICATION"
-            if git rev-list --objects --all | grep -q 'training-videos/'; then
-              echo "FAILED: Training videos still exist"
-              exit 1
-            else
-              echo "SUCCESS: Training videos removed from history"
-            fi
-            echo
-            echo "APPLICATION CONTENT"
-            cat main.py
-            echo
-            echo "CONCLUSION"
-            echo "The repository size was reduced from 101 MB to a few KB."
-            echo "The large video directory was removed from Git history."
-            echo "The application files were preserved."
-          } > git-cleanup-report.txt
+          echo "===== VERIFY APPLICATION CONTENT ====="
 
-          cat git-cleanup-report.txt
-       - name: Upload Assignment Report
-         uses: actions/upload-artifact@v4
-         with:
-          name: git-history-cleanup-report
-          path: services-monolith/git-cleanup-report.txt
-        
+          cat main.py
+
+          grep -Fxq "Initial project files" main.py
+          grep -Fxq "Additional feature" main.py
+
+          echo "PASS: Application content preserved"
+
+          echo "===== VERIFY HISTORY ====="
+          git log --all --stat
+
+          echo "===== VERIFY REPOSITORY INTEGRITY ====="
+          git fsck --full
+
+          echo "PASS: Git repository integrity verified"
+
+         
