@@ -309,13 +309,9 @@ jobs:
 
           cat "$GITHUB_WORKSPACE/git-cleanup-report.txt"
 
-      # STEP 16: Upload evidence
-      - name: Upload Assignment Evidence
+      - name: Upload Final Assignment Report
         uses: actions/upload-artifact@v4
         with:
-          name: git-history-cleanup-evidence
-          path: |
-            git-cleanup-report.txt
-            original-history.txt
-            analysis-report.txt
+          name: git-history-cleanup-report
+          path: git-cleanup-report.txt
           if-no-files-found: error
