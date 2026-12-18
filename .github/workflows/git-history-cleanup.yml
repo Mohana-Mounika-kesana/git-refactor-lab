@@ -12,7 +12,7 @@ jobs:
          run: echo "Starting Git History Cleanup Lab"
        - name: Installing git-filter-repo
          run: |
-           python3 -m pip install git-filter-repo
+           python3 -m pip install --user git-filter-repo
            echo ""$HOME/.local/bin" >> "$GITHUB_PATH"
        - name: Verify the Installation of filter-repo
          run: |
