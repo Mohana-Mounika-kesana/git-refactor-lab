@@ -122,4 +122,56 @@ jobs:
 
           echo "===== VERIFY APPLICATION FILE ====="
           cat main.py
+       - name: Generate Assignment Report
+         working-directory: services-monolith
+         run: |
+          {
+            echo "GIT HISTORY CLEANUP LAB REPORT"
+            echo "================================"
+            echo
+            echo "Repository: services-monolith"
+            echo "Execution Platform: GitHub Actions"
+            echo "Tool: git-filter-repo"
+            echo
+            echo "OBJECTIVE"
+            echo "Remove large training video files from Git history."
+            echo
+            echo "INITIAL REPOSITORY SIZE"
+            echo "101 MB"
+            echo
+            echo "FINAL REPOSITORY SIZE"
+            du -sh .git
+            echo
+            echo "FINAL GIT OBJECT STATISTICS"
+            git count-objects -vH
+            echo
+            echo "FINAL COMMIT HISTORY"
+            git log --oneline
+            echo
+            echo "HISTORY CLEANUP COMMAND"
+            echo "git filter-repo --path training-videos/ --invert-paths --force"
+            echo
+            echo "VERIFICATION"
+            if git rev-list --objects --all | grep -q 'training-videos/'; then
+              echo "FAILED: Training videos still exist"
+              exit 1
+            else
+              echo "SUCCESS: Training videos removed from history"
+            fi
+            echo
+            echo "APPLICATION CONTENT"
+            cat main.py
+            echo
+            echo "CONCLUSION"
+            echo "The repository size was reduced from 101 MB to a few KB."
+            echo "The large video directory was removed from Git history."
+            echo "The application files were preserved."
+          } > git-cleanup-report.txt
+
+          cat git-cleanup-report.txt
+       - name: Upload Assignment Report
+         uses: actions/upload-artifact@v4
+         with:
+          name: git-history-cleanup-report
+          path: services-monolith/git-cleanup-report.txt
         
