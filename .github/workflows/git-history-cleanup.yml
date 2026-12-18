@@ -97,5 +97,29 @@ jobs:
           echo "===== HISTORY REWRITE COMPLETED ====="
 
           git log --oneline
-        
+       - name: Verify Repository Cleanup
+         working-directory: services-monolith
+         run: |
+          echo "===== RUNNING GARBAGE COLLECTION ====="
+          git gc --prune=now --aggressive
+
+          echo "===== FINAL REPOSITORY SIZE ====="
+          du -sh .git
+
+          echo "===== FINAL OBJECT STATISTICS ====="
+          git count-objects -vH
+
+          echo "===== VERIFY COMMIT HISTORY ====="
+          git log --all --stat
+
+          echo "===== CHECK REMOVED DIRECTORY ====="
+          if git rev-list --objects --all | grep 'training-videos/'; then
+            echo "FAILED: Training videos still exist in history"
+            exit 1
+          else
+            echo "SUCCESS: Training videos removed from history"
+          fi
+
+          echo "===== VERIFY APPLICATION FILE ====="
+          cat main.py
         
