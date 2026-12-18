@@ -18,14 +18,13 @@ jobs:
          run: |
            git --version
            git-filter-repo --version
-      - name: Initialize Git Repository
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/services-monolith"
-            cd "$GITHUB_WORKSPACE/services-monolith"
-            git init
-            git config user.name "GitHub Actions"
-            git config user.email "actions@example.com"
-            git status
-      
-         
-      
+       - name: Initialize Git Repository
+         run: |
+           mkdir -p "$GITHUB_WORKSPACE/services-monolith"
+           cd "$GITHUB_WORKSPACE/services-monolith"
+           git init
+           git config user.name "GitHub Actions"
+           git config user.email "actions@example.com"
+           git status
+        
+        
