@@ -33,5 +33,14 @@ jobs:
             git add main.py
             git commit -m "Initial commit of service files"
             git log --oneline
+       - name: Add Large Video File
+         working-directory: services-monolith
+         run: |
+          mkdir -p training-videos
+          head -c 104857600 /dev/urandom > training-videos/large-video-file.mp4
+          ls -lh training-videos/
+          git add training-videos/
+          git commit -m "feat: Add training video assets"
+          git log --oneline
         
         
