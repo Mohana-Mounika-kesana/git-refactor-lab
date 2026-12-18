@@ -26,5 +26,12 @@ jobs:
            git config user.name "GitHub Actions"
            git config user.email "actions@example.com"
            git status
+       - name: Create Initial Commit
+         working-directory: services-monolith
+         run: |
+            echo "Initial project files" > main.py
+            git add main.py
+            git commit -m "Initial commit of service files"
+            git log --oneline
         
         
