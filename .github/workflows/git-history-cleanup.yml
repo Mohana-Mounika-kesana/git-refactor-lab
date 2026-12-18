@@ -68,5 +68,24 @@ jobs:
 
           git log --oneline
           git log --all --stat
+       - name: Backup and Analyze Repository
+         run: |
+          echo "===== CREATING BACKUP ====="
+
+          git clone --no-hardlinks services-monolith services-monolith-backup
+
+          echo "===== ANALYZING REPOSITORY ====="
+
+          cd services-monolith
+
+          git filter-repo --analyze
+
+          echo "===== LARGEST HISTORICAL PATHS ====="
+
+          head -n 20 .git/filter-repo/analysis/path-all-sizes.txt
+
+          echo "===== VERIFY LARGE VIDEO ====="
+
+          grep 'training-videos/' .git/filter-repo/analysis/path-all-sizes.txt
         
         
