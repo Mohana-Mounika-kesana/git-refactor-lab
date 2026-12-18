@@ -51,6 +51,20 @@ jobs:
           echo "Additional feature" >> main.py
           git add main.py
           git commit -m "feat: Add new business logic"
+       - name: Measure Initial Repository Size
+         working-directory: services-monolith
+         run: |
+          echo "===== BEFORE CLEANUP ====="
+
+          echo "Git repository size:"
+          du -sh .git
+
+          echo "Git object statistics:"
+          git count-objects -vH
+
+          echo "Commit history:"
+          git log --oneline
+
 
           git log --oneline
           git log --all --stat
