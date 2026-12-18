@@ -210,4 +210,112 @@ jobs:
 
           echo "PASS: Git repository integrity verified"
 
-         
+          echo "===== VERIFY SIZE REDUCTION ====="
+
+          if [ "$FINAL_BYTES" -lt "$INITIAL_BYTES" ]; then
+            echo "PASS: Repository size decreased"
+          else
+            echo "FAIL: Repository size did not decrease"
+            exit 1
+          fi
+
+      # STEP 14: Calculate percentage reduction
+      - name: Calculate Size Reduction
+        run: |
+          REDUCTION=$(awk \
+            -v initial="$INITIAL_BYTES" \
+            -v final="$FINAL_BYTES" \
+            'BEGIN {
+              if (initial > 0)
+                printf "%.2f", ((initial-final)/initial)*100
+              else
+                print "0.00"
+            }')
+
+          echo "REDUCTION=$REDUCTION" >> "$GITHUB_ENV"
+
+          echo "===== SIZE COMPARISON ====="
+          echo "Initial size: $INITIAL_SIZE"
+          echo "Final size: $FINAL_SIZE"
+          echo "Reduction: $REDUCTION%"
+
+      # STEP 15: Generate assignment report
+      - name: Generate Assignment Report
+        working-directory: services-monolith
+        run: |
+          {
+            echo "GIT HISTORY CLEANUP LAB REPORT"
+            echo "========================================"
+            echo
+            echo "Repository: services-monolith"
+            echo "Platform: GitHub Actions"
+            echo "Tool: git-filter-repo"
+            echo
+            echo "1. OBJECTIVE"
+            echo "Remove large training video assets from Git history."
+            echo
+            echo "2. INITIAL REPOSITORY METRICS"
+            echo "Initial size: $INITIAL_SIZE"
+            echo "Initial bytes: $INITIAL_BYTES"
+            echo "Initial commits: $INITIAL_COMMITS"
+            echo
+            echo "3. FINAL REPOSITORY METRICS"
+            echo "Final size: $FINAL_SIZE"
+            echo "Final bytes: $FINAL_BYTES"
+            echo "Final commits: $FINAL_COMMITS"
+            echo
+            echo "4. SIZE REDUCTION"
+            echo "Reduction: $REDUCTION%"
+            echo
+            echo "5. HISTORY CLEANUP COMMAND"
+            echo "git filter-repo --path training-videos/ --invert-paths --force"
+            echo
+            echo "6. ORIGINAL COMMIT HISTORY"
+            cat "$GITHUB_WORKSPACE/original-history.txt"
+            echo
+            echo "7. FINAL COMMIT HISTORY"
+            git log --all --stat
+            echo
+            echo "8. FINAL OBJECT STATISTICS"
+            git count-objects -vH
+            echo
+            echo "9. VERIFICATION RESULTS"
+            echo "PASS: Video found in original history"
+            echo "PASS: Training videos removed from cleaned history"
+            echo "PASS: Application content preserved"
+            echo "PASS: Git repository integrity verified"
+            echo "PASS: Repository size decreased"
+            echo
+            echo "10. APPLICATION CONTENT"
+            cat main.py
+            echo
+            echo "11. REVIEW QUESTION 1"
+            echo "Is training-videos gone from all commits?"
+            echo "Yes. The cleaned history contains no references"
+            echo "to the training-videos directory."
+            echo
+            echo "12. REVIEW QUESTION 2"
+            echo "Why communicate before rewriting shared history?"
+            echo "History rewriting changes commit hashes."
+            echo "Developers must coordinate backups, CI/CD pauses,"
+            echo "and repository synchronization to prevent conflicts"
+            echo "or accidental restoration of old history."
+            echo
+            echo "13. CONCLUSION"
+            echo "The repository size decreased by $REDUCTION%."
+            echo "The unwanted video directory was removed."
+            echo "The application content was preserved."
+          } > "$GITHUB_WORKSPACE/git-cleanup-report.txt"
+
+          cat "$GITHUB_WORKSPACE/git-cleanup-report.txt"
+
+      # STEP 16: Upload evidence
+      - name: Upload Assignment Evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: git-history-cleanup-evidence
+          path: |
+            git-cleanup-report.txt
+            original-history.txt
+            analysis-report.txt
+          if-no-files-found: error
