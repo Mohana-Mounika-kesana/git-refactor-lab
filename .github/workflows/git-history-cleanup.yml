@@ -87,5 +87,15 @@ jobs:
           echo "===== VERIFY LARGE VIDEO ====="
 
           grep 'training-videos/' .git/filter-repo/analysis/path-all-sizes.txt
+       - name: Remove Large Files from Git History
+         working-directory: services-monolith
+         run: |
+          echo "===== REMOVING TRAINING VIDEOS FROM HISTORY ====="
+
+          git filter-repo --path training-videos/ --invert-paths --force
+
+          echo "===== HISTORY REWRITE COMPLETED ====="
+
+          git log --oneline
         
         
